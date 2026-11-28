@@ -196,8 +196,47 @@ export default function EscenaLab() {
       const el = ref.current
       if (el) ['--mx', '--my', '--ry', '--rx'].forEach((v) => el.style.removeProperty(v))
     }
-    // Solo con mouse (en celulares la escena flota sola)
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined
+    // ---- Celulares y tablets (sin mouse): la escena gira sola en 3D ----
+    // Una órbita suave + reacción al desplazamiento. Solo corre mientras la
+    // escena está en pantalla y a ~30 fotogramas por segundo para ahorrar batería.
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const el = ref.current
+      if (!el) return undefined
+      let visible = true
+      let id = 0
+      let previo = 0
+      const obs = new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting
+        if (visible && !id) id = requestAnimationFrame(orbitar)
+      })
+      obs.observe(el)
+      function orbitar(t) {
+        id = 0
+        if (!visible || document.hidden) return
+        if (t - previo > 33) {
+          previo = t
+          const s = t / 1000
+          const scroll = Math.min(1, window.scrollY / 400)
+          const x = Math.sin(s * 0.7) * 0.75
+          const y = Math.cos(s * 0.5) * 0.45 + scroll * 0.6
+          el.style.setProperty('--mx', x.toFixed(3))
+          el.style.setProperty('--my', y.toFixed(3))
+          el.style.setProperty('--ry', `${x * 22}deg`)
+          el.style.setProperty('--rx', `${-y * 16}deg`)
+        }
+        id = requestAnimationFrame(orbitar)
+      }
+      const reanudar = () => { if (!document.hidden && visible && !id) id = requestAnimationFrame(orbitar) }
+      document.addEventListener('visibilitychange', reanudar)
+      id = requestAnimationFrame(orbitar)
+      return () => {
+        obs.disconnect()
+        document.removeEventListener('visibilitychange', reanudar)
+        if (id) cancelAnimationFrame(id)
+      }
+    }
+
+    // ---- Computadoras: sigue al mouse ----
     window.addEventListener('mousemove', mover, { passive: true })
     document.documentElement.addEventListener('mouseleave', salir)
     return () => {
@@ -210,9 +249,11 @@ export default function EscenaLab() {
   return (
     <div
       ref={ref}
-      className="anim-slide-up relative mx-auto h-[22rem] w-full max-w-md [perspective:1200px] sm:h-[28rem] lg:max-w-none"
+      className="anim-slide-up relative mx-auto h-[20rem] w-full max-w-md overflow-hidden sm:h-[28rem] sm:overflow-visible lg:max-w-none"
       style={{ animationDelay: '250ms' }}
     >
+      {/* En celular la escena se reduce para que nada se salga de la pantalla */}
+      <div className="absolute inset-0 scale-[0.8] [perspective:1200px] sm:scale-100">
       {/* Resplandor detrás de la placa */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-500/20 blur-3xl" />
 
@@ -262,6 +303,7 @@ export default function EscenaLab() {
             En la nube ☁
           </div>
         </Capa>
+      </div>
       </div>
     </div>
   )
