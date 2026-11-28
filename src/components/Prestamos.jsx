@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { ClipboardList, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-react'
 import {
   suscribirPrestamos,
-  crearPrestamo,
+  crearPrestamosMultiples,
   devolverPrestamo,
   actualizarPrestamo,
   eliminarPrestamo,
@@ -82,8 +82,10 @@ export default function Prestamos({ notificar }) {
   )
 
   // Búsqueda y filtro
+  // La búsqueda se filtra con prioridad baja: escribir nunca se traba
+  const busquedaDiferida = useDeferredValue(busqueda)
   const filtrados = useMemo(() => {
-    const texto = normalizar(busqueda.trim())
+    const texto = normalizar(busquedaDiferida.trim())
     return prestamos.filter((p) => {
       const coincideTexto =
         normalizar(p.estudiante).includes(texto) ||
@@ -92,7 +94,7 @@ export default function Prestamos({ notificar }) {
       const coincideEstado = filtroEstado === 'Todos' || p.estado === filtroEstado
       return coincideTexto && coincideEstado
     })
-  }, [prestamos, busqueda, filtroEstado])
+  }, [prestamos, busquedaDiferida, filtroEstado])
 
   const paginacion = usePaginacion(filtrados, 12, `${busqueda}|${filtroEstado}`)
 
@@ -116,8 +118,8 @@ export default function Prestamos({ notificar }) {
       await actualizarPrestamo(prestamoEditando.id, datos)
       notificar('Préstamo actualizado correctamente')
     } else {
-      await crearPrestamo(datos)
-      notificar('Préstamo registrado correctamente')
+      const n = await crearPrestamosMultiples(datos)
+      notificar(n === 1 ? 'Préstamo registrado correctamente' : `${n} préstamos registrados para ${datos.estudiante.trim()}`)
     }
     cerrarModal()
   }

@@ -61,6 +61,62 @@ export async function crearPrestamo(datos) {
   })
 }
 
+export const MAX_EQUIPOS_POR_PRESTAMO = 20
+
+// CREATE (varios): un préstamo separado por cada equipo, todos con el mismo estudiante.
+// Una sola transacción: o se registran todos y se descuenta todo el stock, o no se registra ninguno.
+export async function crearPrestamosMultiples(datos) {
+  const errorEstudiante = validarEstudiante(datos)
+  if (errorEstudiante) throw new Error(errorEstudiante)
+  const items = datos.items ?? []
+  if (items.length === 0) throw new Error('Debes seleccionar al menos un equipo.')
+  if (items.length > MAX_EQUIPOS_POR_PRESTAMO)
+    throw new Error(`Máximo ${MAX_EQUIPOS_POR_PRESTAMO} equipos por préstamo.`)
+  if (new Set(items.map((i) => i.equipoId)).size !== items.length)
+    throw new Error('Hay equipos repetidos en la lista.')
+  for (const item of items) {
+    const err = validarCantidad(item.cantidad)
+    if (err) throw new Error(err)
+  }
+
+  const estudiante = limpiarEspacios(datos.estudiante)
+  const codigoEstudiante = String(datos.codigoEstudiante).trim()
+
+  await runTransaction(db, async (tx) => {
+    // 1) Todas las lecturas primero (regla de las transacciones de Firestore)
+    const refs = items.map((i) => doc(db, 'equipos', i.equipoId))
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)))
+
+    // 2) Validar todo con los datos más recientes de la nube
+    snaps.forEach((snap, k) => {
+      if (!snap.exists()) throw new Error('Uno de los equipos seleccionados ya no existe.')
+      const eq = snap.data()
+      const cantidad = Number(items[k].cantidad)
+      if (eq.estado === 'Mantenimiento') throw new Error(`${eq.nombre} está en mantenimiento.`)
+      if (cantidad > eq.stockDisponible)
+        throw new Error(`Solo hay ${eq.stockDisponible} unidad(es) disponible(s) de ${eq.nombre}.`)
+    })
+
+    // 3) Escrituras: descontar stock y crear un registro por equipo
+    snaps.forEach((snap, k) => {
+      const eq = snap.data()
+      const cantidad = Number(items[k].cantidad)
+      const nuevoDisponible = eq.stockDisponible - cantidad
+      tx.update(refs[k], { stockDisponible: nuevoDisponible, estado: calcularEstado(nuevoDisponible, false) })
+      tx.set(doc(prestamosRef), {
+        estudiante,
+        codigoEstudiante,
+        equipoId: items[k].equipoId,
+        equipoNombre: eq.nombre,
+        cantidad,
+        fechaPrestamo: serverTimestamp(),
+        estado: 'Pendiente',
+      })
+    })
+  })
+  return items.length
+}
+
 export async function devolverPrestamo(prestamo) {
   const prestamoRef = doc(db, 'prestamos', prestamo.id)
   const equipoRef = doc(db, 'equipos', prestamo.equipoId)

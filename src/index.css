@@ -187,6 +187,26 @@ select {
   }
 }
 
+/* ---------- Rendimiento ---------- */
+/* Pestaña oculta: se detienen las animaciones infinitas */
+.pausado .aurora-blob, .pausado .anim-float { animation-play-state: paused; }
+
+/* Celulares y tablets: desenfoque más liviano (es lo que más cuesta a la GPU) */
+@media (hover: none) {
+  .vidrio { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .vidrio-fuerte { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+}
+
+/* Modo ligero (gama baja): mismo diseño, sin efectos costosos */
+.lite .vidrio, .lite .vidrio-fuerte { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.lite .vidrio { background: rgba(22, 30, 46, 0.92); }
+.lite .vidrio-fuerte { background: rgb(17, 24, 39); }
+.lite .aurora-blob { animation: none !important; filter: none !important; will-change: auto; opacity: 0.22; }
+.lite .anim-float { animation: none !important; }
+.lite .tilt, .lite .tilt * { transform: none !important; }
+.lite [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.lite [class*="shadow-"] { box-shadow: none !important; }
+
 /* Barras de desplazamiento discretas */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 10px; }

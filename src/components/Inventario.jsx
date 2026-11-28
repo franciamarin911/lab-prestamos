@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import {
   ArrowDownAZ,
   CircleCheck,
@@ -175,8 +175,10 @@ export default function Inventario({ notificar }) {
   const equipoDetalle = detalleId ? equipos.find((e) => e.id === detalleId) : null
 
   // Búsqueda, filtros y orden
+  // La búsqueda se filtra con prioridad baja: escribir nunca se traba
+  const busquedaDiferida = useDeferredValue(busqueda)
   const filtrados = useMemo(() => {
-    const texto = normalizar(busqueda.trim())
+    const texto = normalizar(busquedaDiferida.trim())
     const lista = equipos.filter((e) => {
       const coincideTexto =
         normalizar(e.nombre).includes(texto) || normalizar(e.codigo).includes(texto)
@@ -192,7 +194,7 @@ export default function Inventario({ notificar }) {
       lista.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
     }
     return lista
-  }, [equipos, busqueda, filtroCategoria, filtroEstado, orden])
+  }, [equipos, busquedaDiferida, filtroCategoria, filtroEstado, orden])
 
   const paginacion = usePaginacion(
     filtrados,
