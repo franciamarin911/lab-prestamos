@@ -187,6 +187,16 @@ select {
   }
 }
 
+/* ---------- Escena de portada ---------- */
+@keyframes led-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes servo-giro { 0%, 100% { transform: rotate(-35deg); } 50% { transform: rotate(35deg); } }
+.led { animation: led-blink 1.6s ease-in-out infinite; }
+.led-2 { animation-delay: -0.5s; }
+.led-3 { animation-delay: -1.1s; animation-duration: 0.9s; }
+.servo-brazo { animation: servo-giro 3.2s ease-in-out infinite; }
+.pausado .led, .pausado .servo-brazo { animation-play-state: paused; }
+.lite .led, .lite .servo-brazo { animation: none !important; }
+
 /* ---------- Rendimiento ---------- */
 /* Pestaña oculta: se detienen las animaciones infinitas */
 .pausado .aurora-blob, .pausado .anim-float { animation-play-state: paused; }

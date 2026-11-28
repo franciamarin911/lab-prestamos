@@ -12,6 +12,7 @@ import { mensajeError } from '../utils/validaciones'
 import { diasDesde, formatearFecha, iniciales, normalizar, tiempoRelativo } from '../utils/formato'
 import usePaginacion from '../hooks/usePaginacion'
 import PrestamoModal from './PrestamoModal'
+import DetallePrestamo from './DetallePrestamo'
 import ConfirmDialog from './ui/ConfirmDialog'
 import EstadoBadge from './ui/EstadoBadge'
 import FotoEquipo from './ui/FotoEquipo'
@@ -39,6 +40,13 @@ export default function Prestamos({ notificar }) {
   const [prestamoAEliminar, setPrestamoAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
   const [devolviendoId, setDevolviendoId] = useState(null)
+  // Préstamo abierto en la vista de detalle (se guarda el id para ver siempre los datos en vivo)
+  const [detalleId, setDetalleId] = useState(null)
+  const detalle = detalleId ? prestamos.find((p) => p.id === detalleId) : null
+  const otrosDelEstudiante = useMemo(
+    () => (detalle ? prestamos.filter((p) => p.codigoEstudiante === detalle.codigoEstudiante && p.id !== detalle.id) : []),
+    [prestamos, detalle],
+  )
 
   // Escucha en tiempo real de préstamos y de equipos
   useEffect(() => {
@@ -277,7 +285,11 @@ export default function Prestamos({ notificar }) {
                 return (
                   <tr
                     key={p.id}
-                    className="anim-fade-in border-t border-white/5 transition hover:bg-linear-to-r hover:from-emerald-500/10 hover:via-transparent hover:to-sky-500/10"
+                    onClick={() => setDetalleId(p.id)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setDetalleId(p.id)}
+                    tabIndex={0}
+                    aria-label={`Ver detalle del préstamo de ${p.estudiante}`}
+                    className="anim-fade-in cursor-pointer border-t border-white/5 outline-none transition focus-visible:bg-white/5 hover:bg-linear-to-r hover:from-emerald-500/10 hover:via-transparent hover:to-sky-500/10"
                     style={{ animationDelay: `${i * 25}ms` }}
                   >
                     <td className="px-4 py-3">
@@ -303,7 +315,7 @@ export default function Prestamos({ notificar }) {
                     <td className="px-4 py-3">
                       <EstadoBadge estado={p.estado} />
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                       {acciones(p)}
                     </td>
                   </tr>
@@ -322,7 +334,12 @@ export default function Prestamos({ notificar }) {
             return (
               <div
                 key={p.id}
-                className={`${tarjeta} anim-slide-up p-4`}
+                role="button"
+                tabIndex={0}
+                onClick={() => setDetalleId(p.id)}
+                onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setDetalleId(p.id)}
+                aria-label={`Ver detalle del préstamo de ${p.estudiante}`}
+                className={`${tarjeta} anim-slide-up cursor-pointer p-4`}
                 style={{ animationDelay: `${i * 40}ms` }}
               >
                 <div className="flex items-start gap-3">
@@ -342,7 +359,7 @@ export default function Prestamos({ notificar }) {
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-1">
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                   {acciones(p)}
                 </div>
               </div>
@@ -352,6 +369,28 @@ export default function Prestamos({ notificar }) {
       )}
 
       {!cargando && <Paginador paginacion={paginacion} nombre="préstamos" anclaId="lista-prestamos" />}
+
+      {/* Vista de detalle */}
+      {detalle && (
+        <DetallePrestamo
+          prestamo={detalle}
+          equipo={equiposPorId[detalle.equipoId]}
+          otros={otrosDelEstudiante}
+          equiposPorId={equiposPorId}
+          devolviendo={devolviendoId === detalle.id}
+          onCerrar={() => setDetalleId(null)}
+          onVer={setDetalleId}
+          onDevolver={() => devolver(detalle)}
+          onEditar={() => {
+            setDetalleId(null)
+            abrirEdicion(detalle)
+          }}
+          onEliminar={() => {
+            setDetalleId(null)
+            setPrestamoAEliminar(detalle)
+          }}
+        />
+      )}
 
       {/* Modal de crear / corregir */}
       {modalAbierto && (

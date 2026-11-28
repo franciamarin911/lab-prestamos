@@ -3,10 +3,8 @@ import {
   ArrowRight,
   Boxes,
   ChevronDown,
-  CircleCheck,
   ClipboardCheck,
   Cloud,
-  Cpu,
   FlaskConical,
   Image as ImageIcon,
   PackagePlus,
@@ -15,6 +13,7 @@ import {
 } from 'lucide-react'
 import FondoAurora from './ui/FondoAurora'
 import Inclinable from './ui/Inclinable'
+import EscenaLab from './ui/EscenaLab'
 import Revelar from './ui/Revelar'
 import { btnPrimario, btnSecundario } from './ui/estilos'
 
@@ -76,19 +75,6 @@ export default function Bienvenida({ onEntrar }) {
       if (cuadro) cancelAnimationFrame(cuadro)
     }
   }, [])
-
-  // La escena 3D gira suavemente según la posición del mouse
-  function moverEscena(e) {
-    const r = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5
-    const y = (e.clientY - r.top) / r.height - 0.5
-    e.currentTarget.style.setProperty('--ry', `${x * 16}deg`)
-    e.currentTarget.style.setProperty('--rx', `${-y * 14}deg`)
-  }
-  function soltarEscena(e) {
-    e.currentTarget.style.removeProperty('--ry')
-    e.currentTarget.style.removeProperty('--rx')
-  }
 
   function irA(id) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -161,68 +147,8 @@ export default function Bienvenida({ onEntrar }) {
             </p>
           </div>
 
-          {/* Escena 3D interactiva */}
-          <div
-            className="anim-slide-up relative mx-auto h-[24rem] w-full max-w-md [perspective:1200px] sm:h-[28rem] lg:max-w-none"
-            style={{ animationDelay: '250ms' }}
-            onMouseMove={moverEscena}
-            onMouseLeave={soltarEscena}
-          >
-            <div className="escena-3d absolute inset-0">
-              {/* Tarjeta principal */}
-              <div className="absolute left-1/2 top-1/2 w-[17rem] sm:w-[19rem]" style={{ transform: 'translate(-50%, -50%) translateZ(20px)' }}>
-                <div className="vidrio-fuerte rounded-3xl p-4">
-                  <div className="flex h-36 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-500/30 to-emerald-950/60">
-                    <Cpu size={56} className="text-emerald-300" />
-                  </div>
-                  <div className="mt-4 flex items-start justify-between">
-                    <div>
-                      <p className="font-semibold text-white">Arduino Uno R3</p>
-                      <p className="font-mono text-xs text-slate-500">MICRO-001</p>
-                    </div>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-500/30">
-                      Disponible
-                    </span>
-                  </div>
-                  <div className="mt-4">
-                    <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-400">Disponibles</span>
-                      <span className="font-semibold text-slate-200">8 / 12</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <div className="anim-grow-bar h-full w-2/3 rounded-full bg-linear-to-r from-emerald-400 to-sky-400" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Métrica flotante */}
-              <div className="absolute -right-2 top-4 sm:right-0" style={{ transform: 'translateZ(110px)' }}>
-                <div className="anim-float vidrio-fuerte rounded-2xl px-4 py-3" style={{ animationDelay: '-2s' }}>
-                  <p className="text-xs text-slate-400">Préstamos pendientes</p>
-                  <p className="text-3xl font-extrabold text-amber-300">16</p>
-                </div>
-              </div>
-
-              {/* Aviso flotante */}
-              <div className="absolute -left-2 bottom-6 sm:left-0" style={{ transform: 'translateZ(150px)' }}>
-                <div className="anim-float vidrio-fuerte flex items-center gap-3 rounded-2xl px-4 py-3" style={{ animationDelay: '-4s' }}>
-                  <CircleCheck size={22} className="text-emerald-300" />
-                  <div>
-                    <p className="text-sm font-semibold text-white">Devolución registrada</p>
-                    <p className="text-xs text-slate-400">Stock repuesto</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Chip flotante */}
-              <div className="absolute right-6 bottom-2 sm:right-10" style={{ transform: 'translateZ(70px)' }}>
-                <div className="anim-float rounded-full bg-linear-to-r from-violet-500 to-sky-500 px-4 py-1.5 text-xs font-bold shadow-lg shadow-violet-900/50" style={{ animationDelay: '-1s' }}>
-                  En la nube ☁
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Escena 3D interactiva: placa y componentes que siguen al mouse */}
+          <EscenaLab />
         </div>
 
         <button
