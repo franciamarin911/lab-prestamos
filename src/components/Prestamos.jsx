@@ -9,7 +9,7 @@ import {
 } from '../services/prestamosService'
 import { suscribirEquipos } from '../services/equiposService'
 import { mensajeError } from '../utils/validaciones'
-import { diasDesde, formatearFecha, iniciales, normalizar, tiempoRelativo } from '../utils/formato'
+import { diasDesde, iniciales, normalizar, tiempoRelativo } from '../utils/formato'
 import usePaginacion from '../hooks/usePaginacion'
 import PrestamoModal from './PrestamoModal'
 import DetallePrestamo from './DetallePrestamo'
@@ -20,6 +20,13 @@ import Paginador from './ui/Paginador'
 import { btnIcono, btnPrimario, entrada, tarjeta } from './ui/estilos'
 
 const ESTADOS_FILTRO = ['Todos', 'Pendiente', 'Devuelto']
+
+// Separa fecha y hora de un Timestamp de Firestore
+const aFecha = (ts) => (ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : null)
+const soloFecha = (ts) =>
+  aFecha(ts)?.toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' }) ?? '—'
+const soloHora = (ts) =>
+  aFecha(ts)?.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: true }) ?? ''
 
 function Avatar({ nombre }) {
   return (
@@ -274,7 +281,7 @@ export default function Prestamos({ notificar }) {
                 <th className="px-4 py-3 font-semibold">CI</th>
                 <th className="px-4 py-3 font-semibold">Equipo</th>
                 <th className="px-4 py-3 font-semibold">Cant.</th>
-                <th className="px-4 py-3 font-semibold">Fecha</th>
+                <th className="px-4 py-3 font-semibold">Fecha y hora</th>
                 <th className="px-4 py-3 font-semibold">Estado</th>
                 <th className="px-4 py-3 text-right font-semibold">Acciones</th>
               </tr>
@@ -307,7 +314,8 @@ export default function Prestamos({ notificar }) {
                     </td>
                     <td className="px-4 py-3 text-slate-200">{p.cantidad}</td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <p className="text-slate-300">{formatearFecha(p.fechaPrestamo)}</p>
+                      <p className="font-medium text-slate-200">{soloFecha(p.fechaPrestamo)}</p>
+                      <p className="text-sm text-slate-400">{soloHora(p.fechaPrestamo)}</p>
                       <p className={`text-xs ${atrasado ? 'text-amber-400' : 'text-slate-500'}`}>
                         {tiempoRelativo(p.fechaPrestamo)}
                       </p>
@@ -355,7 +363,7 @@ export default function Prestamos({ notificar }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-100">{p.equipoNombre}</p>
                     <p className={`text-xs ${atrasado ? 'text-amber-400' : 'text-slate-500'}`}>
-                      × {p.cantidad} · {tiempoRelativo(p.fechaPrestamo)}
+                      × {p.cantidad} · {soloFecha(p.fechaPrestamo)} · {soloHora(p.fechaPrestamo)}
                     </p>
                   </div>
                 </div>
