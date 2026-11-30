@@ -10,7 +10,7 @@ export function suscribirPrestamosDeEquipo(equipoId, alCambiar, alFallar) {
       const lista = snapshot.docs.map((d) => ({
         id: d.id,
         ...d.data({ serverTimestamps: 'estimate' }),
-      }))
+      })).filter((p) => p.eliminado !== true) // borrado lógico
       // Más recientes primero (se ordena aquí para no necesitar un índice en Firebase)
       lista.sort(
         (a, b) => (b.fechaPrestamo?.toMillis?.() ?? 0) - (a.fechaPrestamo?.toMillis?.() ?? 0),

@@ -25,7 +25,10 @@ export function suscribirPrestamos(alCambiar, alFallar) {
   return onSnapshot(
     consulta,
     (snapshot) => {
-      const lista = snapshot.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+      // Borrado lógico: los préstamos marcados como eliminados no se muestran
+      const lista = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+        .filter((p) => p.eliminado !== true)
       alCambiar(lista)
     },
     alFallar,
@@ -43,7 +46,7 @@ export async function crearPrestamo(datos) {
   const prestamoRef = doc(prestamosRef)
   await runTransaction(db, async (tx) => {
     const equipoSnap = await tx.get(equipoRef)
-    if (!equipoSnap.exists()) throw new Error('El equipo seleccionado ya no existe.')
+    if (!equipoSnap.exists() || equipoSnap.data().eliminado === true) throw new Error('El equipo seleccionado ya no existe.')
     const equipo = equipoSnap.data()
     if (equipo.estado === 'Mantenimiento') throw new Error('El equipo está en mantenimiento y no se puede prestar.')
     if (cantidad > equipo.stockDisponible) throw new Error(`Solo hay ${equipo.stockDisponible} unidad(es) disponible(s) de ${equipo.nombre}.`)
@@ -57,6 +60,7 @@ export async function crearPrestamo(datos) {
       cantidad,
       fechaPrestamo: serverTimestamp(),
       estado: 'Pendiente',
+      eliminado: false,
     })
   })
 }
@@ -89,7 +93,7 @@ export async function crearPrestamosMultiples(datos) {
 
     // 2) Validar todo con los datos más recientes de la nube
     snaps.forEach((snap, k) => {
-      if (!snap.exists()) throw new Error('Uno de los equipos seleccionados ya no existe.')
+      if (!snap.exists() || snap.data().eliminado === true) throw new Error('Uno de los equipos seleccionados ya no existe.')
       const eq = snap.data()
       const cantidad = Number(items[k].cantidad)
       if (eq.estado === 'Mantenimiento') throw new Error(`${eq.nombre} está en mantenimiento.`)
@@ -111,6 +115,7 @@ export async function crearPrestamosMultiples(datos) {
         cantidad,
         fechaPrestamo: serverTimestamp(),
         estado: 'Pendiente',
+        eliminado: false,
       })
     })
   })
@@ -140,6 +145,8 @@ export async function actualizarPrestamo(id, datos) {
   })
 }
 
+// DELETE LÓGICO: el préstamo queda en la BD con eliminado: true (historial).
+// Si estaba pendiente, se repone el stock en la misma transacción.
 export async function eliminarPrestamo(prestamo) {
   const prestamoRef = doc(db, 'prestamos', prestamo.id)
   const equipoRef = doc(db, 'equipos', prestamo.equipoId)
@@ -148,7 +155,8 @@ export async function eliminarPrestamo(prestamo) {
     const equipoSnap = await tx.get(equipoRef)
     if (!prestamoSnap.exists()) return
     const actual = prestamoSnap.data()
+    if (actual.eliminado === true) return
     if (actual.estado === 'Pendiente' && equipoSnap.exists()) tx.update(equipoRef, reponerStock(equipoSnap.data(), actual.cantidad))
-    tx.delete(prestamoRef)
+    tx.update(prestamoRef, { eliminado: true, fechaEliminacion: serverTimestamp() })
   })
 }

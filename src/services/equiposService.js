@@ -2,7 +2,7 @@ import {
   collection,
   addDoc,
   updateDoc,
-  deleteDoc,
+  serverTimestamp,
   doc,
   getDocs,
   where,
@@ -61,7 +61,10 @@ export function suscribirEquipos(alCambiar, alFallar) {
   return onSnapshot(
     consulta,
     (snapshot) => {
-      const lista = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+      // Borrado lógico: los equipos marcados como eliminados no se muestran
+      const lista = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((e) => e.eliminado !== true)
       alCambiar(lista)
     },
     alFallar,
@@ -83,6 +86,7 @@ export async function crearEquipo(datos) {
     stockDisponible: stockTotal,
     estado: calcularEstado(stockTotal, datos.enMantenimiento),
     fotoUrl: datos.fotoUrl || '',
+    eliminado: false,
   })
 }
 
@@ -119,7 +123,8 @@ export async function actualizarEquipo(equipoActual, datos) {
   })
 }
 
-// DELETE: no se puede dar de baja un equipo con préstamos pendientes
+// DELETE LÓGICO: el documento NO se borra, se marca eliminado: true.
+// No se puede dar de baja un equipo con préstamos pendientes
 export async function eliminarEquipo(id) {
   const pendientes = await getDocs(
     query(
@@ -128,10 +133,14 @@ export async function eliminarEquipo(id) {
       where('estado', '==', 'Pendiente'),
     ),
   )
-  if (!pendientes.empty) {
+  const activos = pendientes.docs.filter((d) => d.data().eliminado !== true)
+  if (activos.length > 0) {
     throw new Error(
-      `No se puede eliminar: tiene ${pendientes.size} préstamo(s) pendiente(s). Registra primero la devolución.`,
+      `No se puede eliminar: tiene ${activos.length} préstamo(s) pendiente(s). Registra primero la devolución.`,
     )
   }
-  await deleteDoc(doc(db, 'equipos', id))
+  await updateDoc(doc(db, 'equipos', id), {
+    eliminado: true,
+    fechaEliminacion: serverTimestamp(),
+  })
 }
